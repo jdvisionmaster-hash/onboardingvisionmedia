@@ -1,0 +1,92 @@
+/* Vision Media — Typography Tokens
+   Heading:  Montserrat (Gotham substitute) — geometric, bold, confident
+   Body:     Hind Madurai — warm humanist, readable, multi-weight
+   Display:  DM Serif Display (Amsterdam Four substitute) — editorial flair
+   UI:       DM Sans (Interphases substitute) — clean geometric UI
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400&family=Hind+Madurai:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300;1,9..40,400&display=swap');
+
+:root {
+  /* ── Font Families ─────────────────────────────── */
+  --font-heading:  'Montserrat', 'Gotham', sans-serif;
+  --font-body:     'Hind Madurai', sans-serif;
+  --font-display:  'DM Serif Display', 'Amsterdam Four', serif;
+  --font-ui:       'DM Sans', 'Interphases', sans-serif;
+  --font-mono:     'JetBrains Mono', 'Courier New', monospace;
+
+  /* ── Font Sizes ────────────────────────────────── */
+  --font-size-xs:   11px;
+  --font-size-sm:   13px;
+  --font-size-base: 16px;
+  --font-size-md:   18px;
+  --font-size-lg:   20px;
+  --font-size-xl:   24px;
+  --font-size-2xl:  30px;
+  --font-size-3xl:  36px;
+  --font-size-4xl:  48px;
+  --font-size-5xl:  60px;
+  --font-size-6xl:  72px;
+  --font-size-7xl:  96px;
+
+  /* ── Font Weights ──────────────────────────────── */
+  --font-weight-light:    300;
+  --font-weight-regular:  400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+  --font-weight-extrabold:800;
+  --font-weight-black:    900;
+
+  /* ── Line Heights ──────────────────────────────── */
+  --line-height-tight:   1.1;
+  --line-height-snug:    1.25;
+  --line-height-normal:  1.5;
+  --line-height-relaxed: 1.65;
+  --line-height-loose:   2;
+
+  /* ── Letter Spacing ────────────────────────────── */
+  --letter-spacing-tighter: -0.04em;
+  --letter-spacing-tight:   -0.02em;
+  --letter-spacing-normal:   0;
+  --letter-spacing-wide:     0.04em;
+  --letter-spacing-wider:    0.08em;
+  --letter-spacing-widest:   0.16em;
+
+  /* ── Semantic Type Styles ──────────────────────── */
+  --text-display-font:    var(--font-heading);
+  --text-display-size:    var(--font-size-6xl);
+  --text-display-weight:  var(--font-weight-black);
+  --text-display-leading: var(--line-height-tight);
+  --text-display-spacing: var(--letter-spacing-tight);
+
+  --text-h1-font:    var(--font-heading);
+  --text-h1-size:    var(--font-size-4xl);
+  --text-h1-weight:  var(--font-weight-bold);
+  --text-h1-leading: var(--line-height-tight);
+
+  --text-h2-font:    var(--font-heading);
+  --text-h2-size:    var(--font-size-3xl);
+  --text-h2-weight:  var(--font-weight-semibold);
+  --text-h2-leading: var(--line-height-snug);
+
+  --text-h3-font:    var(--font-heading);
+  --text-h3-size:    var(--font-size-2xl);
+  --text-h3-weight:  var(--font-weight-semibold);
+  --text-h3-leading: var(--line-height-snug);
+
+  --text-body-font:    var(--font-body);
+  --text-body-size:    var(--font-size-base);
+  --text-body-weight:  var(--font-weight-regular);
+  --text-body-leading: var(--line-height-normal);
+
+  --text-label-font:    var(--font-ui);
+  --text-label-size:    var(--font-size-sm);
+  --text-label-weight:  var(--font-weight-medium);
+  --text-label-spacing: var(--letter-spacing-wide);
+
+  --text-caption-font:    var(--font-body);
+  --text-caption-size:    var(--font-size-xs);
+  --text-caption-weight:  var(--font-weight-regular);
+  --text-caption-leading: var(--line-height-normal);
+}

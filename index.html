@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brief de Marketing — Vision Media</title>
+
+  <!-- Vision Media Design System tokens -->
+  <link rel="stylesheet" href="_ds/vision-media-design-system/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/vision-media-design-system/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/vision-media-design-system/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/vision-media-design-system/tokens/effects.css">
+  <link rel="stylesheet" href="brief-styles.css">
+</head>
+<body>
+<div id="root"></div>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<!-- 3rd-party libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+<!-- Form data + services (plain JS, loads before Babel) -->
+<script src="brief-logic.js"></script>
+
+<!-- All components + App -->
+<script type="text/babel">
+// SECTIONS, getInitialAnswers, validateSection, isSpeechAvailable,
+// createRecognizer, sendBriefEmail, buildWhatsAppURL, generateBriefPDF
+// are all globally accessible from brief-logic.js (loaded before Babel).
+
+const { useState, useRef } = React;
+
+// ── MIC BUTTON ───────────────────────────────────────────────────────────────
+function MicButton({ onTranscript }) {
+  const [state, setState] = useState('idle');
+  const recRef = useRef(null);
+
+  async function handleClick() {
+    if (state === 'listening') {
+      recRef.current && recRef.current.stop();
+      recRef.current = null;
+      setState('idle');
+      return;
+    }
+    // Request mic permission once for the whole session
+    const ok = await ensureMicPermission();
+    if (!ok) { setState('error'); return; }
+    const rec = createRecognizer(
+      text => onTranscript(text, false),
+      text => onTranscript(text, true),
+      () => { setState('error'); recRef.current = null; }
+    );
+    if (!rec) { setState('error'); return; }
+    rec.onend = () => { setState('idle'); recRef.current = null; };
+    recRef.current = rec;
+    rec.start();
+    setState('listening');
+  }
+
+  if (!isSpeechAvailable) return null;
+
+  return (
+    <button
+      type="button"
+      className={`mic-button mic-button--${state}`}
+      data-state={state}
+      onClick={handleClick}
+      title={state === 'listening' ? 'Detener dictado' : 'Dictar con voz'}
+      aria-label={state === 'listening' ? 'Detener dictado' : 'Dictar con voz'}
+    >
+      <span className="mic-button__icon" aria-hidden="true">{state === 'listening' ? '◼' : '◉'}</span>
+      <span className="mic-button__label">
+        {state === 'listening' ? 'Detener' : state === 'error' ? 'Reintentar' : 'Dictar'}
+      </span>
+    </button>
+  );
+}
+
+// ── CHECKBOX GROUP ───────────────────────────────────────────────────────────
+function CheckboxGroup({ question, value, onChange }) {
+  const vals = value || [];
+  function toggle(opt) {
+    if (vals.includes(opt)) onChange(vals.filter(v => v !== opt));
+    else onChange([...vals, opt]);
+  }
+  return (
+    <div className="checkbox-group" data-checkbox-group={question.id}>
+      {question.options.map(opt => (
+        <label key={opt} className={`checkbox-group__option${vals.includes(opt) ? ' checkbox-group__option--checked' : ''}`}>
+          <input type="checkbox" className="checkbox-group__input" checked={vals.includes(opt)} onChange={() => toggle(opt)} />
+          <span className="checkbox-group__check" aria-hidden="true"></span>
+          <span className="checkbox-group__label-text">{opt}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+// ── RADIO FIELD ──────────────────────────────────────────────────────────────
+function RadioField({ question, value, onChange }) {
+  const withDetail = question.type === 'radio-with-detail';
+  const selected = withDetail ? (value && value.selected) || '' : value || '';
+  const detail   = withDetail ? (value && value.detail)   || '' : '';
+  const showDetail = withDetail && question.detailTriggers && question.detailTriggers.includes(selected);
+
+  function pick(opt) {
+    if (withDetail) onChange({ selected: opt, detail });
+    else onChange(opt);
+  }
+  function setDetail(text) { onChange({ selected, detail: text }); }
+
+  return (
+    <div className="radio-field" data-radio-field={question.id}>
+      {question.hint && withDetail && <p className="field-hint">{question.hint}</p>}
+      <div className="radio-field__options">
+        {question.options.map(opt => (
+          <label key={opt} className={`radio-field__option${selected === opt ? ' radio-field__option--selected' : ''}`}>
+            <input type="radio" className="radio-field__input" name={question.id} value={opt} checked={selected === opt} onChange={() => pick(opt)} />
+            <span className="radio-field__label-text">{opt}</span>
+          </label>
+        ))}
+      </div>
+      {showDetail && (
+        <div className="radio-field__detail">
+          <label className="radio-field__detail-label">{question.hint || 'Añade detalles:'}</label>
+          <div className="radio-field__detail-row">
+            <textarea className="field-textarea" rows={3} value={detail} placeholder={question.detailPlaceholder || ''} onChange={e => setDetail(e.target.value)} />
+            <MicButton onTranscript={text => setDetail(detail + (detail && !detail.endsWith(' ') ? ' ' : '') + text)} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── LIST FIELD ───────────────────────────────────────────────────────────────
+function ListField({ question, value, onChange }) {
+  const items = (value && value.length) ? value : [''];
+  const refs  = useRef([]);
+
+  function update(i, v) { const n=[...items]; n[i]=v; onChange(n); }
+  function add()   { onChange([...items,'']); setTimeout(()=>refs.current[items.length]&&refs.current[items.length].focus(),50); }
+  function remove(i) { const n=items.filter((_,j)=>j!==i); onChange(n.length?n:['']); }
+  function kd(e,i) {
+    if(e.key==='Enter'){e.preventDefault();add();}
+    if(e.key==='Backspace'&&items[i]===''&&items.length>1){e.preventDefault();remove(i);setTimeout(()=>{const prev=refs.current[Math.max(0,i-1)];if(prev)prev.focus();},50);}
+  }
+
+  const min = question.minItems || 0;
+  const filled = items.filter(v=>v.trim()).length;
+  const missing = Math.max(0, min - filled);
+
+  return (
+    <div className="list-field" data-list-field={question.id}>
+      {items.map((item, i) => (
+        <div key={i} className="list-item">
+          <span className="list-item__num">{i+1}</span>
+          <input ref={el=>refs.current[i]=el} type="text" className="field-input list-item__input"
+            value={item} placeholder={question.placeholder||'Escribe aquí…'}
+            onChange={e=>update(i,e.target.value)} onKeyDown={e=>kd(e,i)} />
+          <MicButton onTranscript={text=>update(i, item+(item&&!item.endsWith(' ')?' ':'')+text)} />
+          {items.length>1 && <button type="button" className="list-item__remove" onClick={()=>remove(i)} aria-label="Eliminar">✕</button>}
+        </div>
+      ))}
+      <div className="list-field__actions">
+        <button type="button" className="list-add-btn" onClick={add}>+ Agregar</button>
+        {min>0&&missing>0 && <span className="list-field__counter list-field__counter--needed">Faltan {missing} (mín. {min})</span>}
+        {min>0&&missing===0 && <span className="list-field__counter list-field__counter--done">✓ Mínimo alcanzado</span>}
+      </div>
+    </div>
+  );
+}
+
+// ── PAIR LIST FIELD ──────────────────────────────────────────────────────────
+function PairListField({ question, value, onChange }) {
+  const EMPTY = { key:'', value:'' };
+  const pairs = (value&&value.length)?value:[EMPTY];
+
+  function upd(i,f,v){ onChange(pairs.map((p,j)=>j===i?{...p,[f]:v}:p)); }
+  function add(){ onChange([...pairs,{key:'',value:''}]); }
+  function del(i){ const n=pairs.filter((_,j)=>j!==i); onChange(n.length?n:[{key:'',value:''}]); }
+
+  const min = question.minItems||0;
+  const filled = pairs.filter(p=>p.key&&p.key.trim()||p.value&&p.value.trim()).length;
+  const missing = Math.max(0, min-filled);
+
+  return (
+    <div className="pair-list-field" data-pair-list={question.id}>
+      {pairs.map((pair,i)=>(
+        <div key={i} className="pair-list-item">
+          <span className="pair-list-item__number">{i+1}.</span>
+          <div className="pair-list-item__fields">
+            <div className="pair-list-item__field">
+              <label className="pair-list-item__sub-label">{question.keyLabel||'Clave'}</label>
+              <div className="pair-list-item__input-row">
+                <input type="text" className="field-input" value={pair.key} placeholder={question.keyPlaceholder||''} onChange={e=>upd(i,'key',e.target.value)} />
+                <MicButton onTranscript={text=>upd(i,'key',pair.key+(pair.key&&!pair.key.endsWith(' ')?' ':'')+text)} />
+              </div>
+            </div>
+            <span className="pair-list-item__arrow" aria-hidden="true">↓</span>
+            <div className="pair-list-item__field">
+              <label className="pair-list-item__sub-label">{question.valueLabel||'Valor'}</label>
+              <div className="pair-list-item__input-row">
+                <textarea className="field-textarea" rows={2} value={pair.value} placeholder={question.valuePlaceholder||''} onChange={e=>upd(i,'value',e.target.value)} />
+                <MicButton onTranscript={text=>upd(i,'value',pair.value+(pair.value&&!pair.value.endsWith(' ')?' ':'')+text)} />
+              </div>
+            </div>
+          </div>
+          {pairs.length>1 && <button type="button" className="pair-list-item__remove" onClick={()=>del(i)} aria-label="Eliminar par">✕</button>}
+        </div>
+      ))}
+      <div className="pair-list-field__actions">
+        <button type="button" className="list-add-btn" onClick={add}>+ Agregar par</button>
+        {min>0&&missing>0 && <span className="list-field__counter list-field__counter--needed">Faltan {missing} (mín. {min})</span>}
+        {min>0&&missing===0 && <span className="list-field__counter list-field__counter--done">✓ Mínimo alcanzado</span>}
+      </div>
+    </div>
+  );
+}
+
+// ── FORM FIELD ───────────────────────────────────────────────────────────────
+function FormField({ question, value, onChange, error }) {
+  function appendTranscript(text) {
+    const cur = typeof value === 'string' ? value : '';
+    onChange(cur + (cur && !cur.endsWith(' ') ? ' ' : '') + text);
+  }
+
+  function renderInput() {
+    switch (question.type) {
+      case 'text':
+        return (
+          <div className="field-input-row">
+            <input type="text" id={question.id} className="field-input" value={value||''} placeholder={question.placeholder||''} onChange={e=>onChange(e.target.value)} />
+            <MicButton onTranscript={appendTranscript} />
+          </div>
+        );
+      case 'textarea':
+        return (
+          <div className="field-input-row field-input-row--textarea">
+            <textarea id={question.id} className="field-textarea" rows={question.rows||4} value={value||''} placeholder={question.placeholder||''} onChange={e=>onChange(e.target.value)} />
+            <MicButton onTranscript={appendTranscript} />
+          </div>
+        );
+      case 'list':         return <ListField question={question} value={value} onChange={onChange} />;
+      case 'pair-list':    return <PairListField question={question} value={value} onChange={onChange} />;
+      case 'checkbox-group': return <CheckboxGroup question={question} value={value} onChange={onChange} />;
+      case 'radio':
+      case 'radio-with-detail': return <RadioField question={question} value={value} onChange={onChange} />;
+      default: return <p className="field-unsupported">Tipo no soportado: {question.type}</p>;
+    }
+  }
+
+  return (
+    <div className={`form-field${error ? ' form-field--error' : ''}`} data-question-id={question.id}>
+      <label className="field-label" htmlFor={question.id}>
+        <span className="field-label__number" aria-hidden="true">{question.number}</span>
+        {question.label}
+        {question.required && <span className="field-label__required" aria-label="requerido"> *</span>}
+      </label>
+      {question.hint && question.type !== 'radio-with-detail' && <p className="field-hint">{question.hint}</p>}
+      {question.callout && <div className="field-callout">{question.callout}</div>}
+      {renderInput()}
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+// ── PROGRESS BAR ─────────────────────────────────────────────────────────────
+function ProgressBar({ currentSection, totalSections }) {
+  return (
+    <div className="progress-bar" data-step={currentSection}>
+      <div className="progress-bar__header">
+        <img src="assets/logo-white-recurso2.png" alt="Vision Media" className="progress-bar__logo" />
+        <span className="progress-bar__label">Sección {currentSection+1} de {totalSections}</span>
+      </div>
+      <div className="progress-bar__steps">
+        {Array.from({length:totalSections},(_,i)=>(
+          <React.Fragment key={i}>
+            <div className={`progress-dot progress-dot--${i<currentSection?'done':i===currentSection?'active':'upcoming'}`}>
+              <span className="progress-dot__num" aria-hidden="true">{i<currentSection?'✓':i+1}</span>
+            </div>
+            {i<totalSections-1 && <div className={`progress-line${i<currentSection?' progress-line--done':''}`} />}
+          </React.Fragment>
+        ))}
+      </div>
+      <div className="progress-bar__track" style={{display:'none'}}>
+        <div className="progress-bar__fill" style={{width:`${((currentSection+1)/totalSections)*100}%`}}
+          role="progressbar" aria-valuenow={currentSection+1} aria-valuemin={1} aria-valuemax={totalSections} />
+      </div>
+    </div>
+  );
+}
+
+// ── NAVIGATION BUTTONS ────────────────────────────────────────────────────────
+function NavigationButtons({ onBack, onNext, onReview, isFirstSection, isLastSection, isSubmitting }) {
+  return (
+    <div className="nav-buttons">
+      {!isFirstSection && (
+        <button type="button" className="btn-back" onClick={onBack} disabled={isSubmitting}>← Anterior</button>
+      )}
+      <div className="nav-buttons__spacer" />
+      {isLastSection
+        ? <button type="button" className="btn-primary submit-button" onClick={onReview} disabled={isSubmitting}>Revisar y enviar →</button>
+        : <button type="button" className="btn-next" onClick={onNext} disabled={isSubmitting}>Siguiente →</button>
+      }
+    </div>
+  );
+}
+
+// ── FORM SECTION ──────────────────────────────────────────────────────────────
+function FormSection({ section, answers, onAnswerChange, errors }) {
+  return (
+    <section className="form-section" data-section-id={section.id} data-section-number={section.number}>
+      <header className="section-header">
+        <p className="section-header__number">Bloque {section.number} de 9</p>
+        <h2 className="section-header__title">{section.title}</h2>
+        {section.note && <p className="section-note">{section.note}</p>}
+      </header>
+      <div className="section-questions">
+        {section.questions.map(q => (
+          <FormField key={q.id} question={q} value={answers[q.id]}
+            onChange={v => onAnswerChange(q.id, v)} error={errors && errors[q.id]} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// ── INTRO SCREEN ──────────────────────────────────────────────────────────────
+function IntroScreen({ onStart }) {
+  const [email, setEmail] = useState('');
+  const [touched, setTouched] = useState(false);
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const showErr = touched && !valid;
+
+  function start() { setTouched(true); if (valid) onStart(email.trim()); }
+
+  return (
+    <div className="intro-screen">
+      <div className="intro-screen__hero">
+        <div className="intro-screen__logo-area">
+          <img src="assets/logo-white-recurso2.png" alt="Vision Media" className="intro-screen__logo" />
+        </div>
+        <h1 className="intro-screen__title">Brief de<br/>Marketing</h1>
+        <p className="intro-screen__subtitle">
+          Cuéntanos sobre tu negocio para diseñar una estrategia de contenido a tu medida.
+        </p>
+      </div>
+
+      <div className="intro-screen__body">
+        <div className="intro-screen__body-inner">
+        <div className="intro-screen__features">
+          <div className="intro-screen__feature">
+            <span className="intro-screen__feature-icon">9</span>
+            <span>9 bloques temáticos · 53 preguntas</span>
+          </div>
+          <div className="intro-screen__feature">
+            <span className="intro-screen__feature-icon">◉</span>
+            <span>Responde con tu voz usando el micrófono</span>
+          </div>
+          <div className="intro-screen__feature">
+            <span className="intro-screen__feature-icon">✓</span>
+            <span>Al final recibirás un PDF y nos contactaremos</span>
+          </div>
+        </div>
+
+        <div className="intro-screen__email-section">
+          <label className="field-label" htmlFor="contact-email">
+            Tu correo electrónico <span className="field-label__required">*</span>
+          </label>
+          <p className="field-hint">Te enviaremos una copia del brief en PDF.</p>
+          <input
+            id="contact-email"
+            type="email"
+            className={`field-input${showErr?' field-input--error':''}`}
+            value={email}
+            placeholder="tucorreo@ejemplo.com"
+            onChange={e=>setEmail(e.target.value)}
+            onBlur={()=>setTouched(true)}
+            onKeyDown={e=>e.key==='Enter'&&start()}
+          />
+          {showErr && <p className="field-error">Ingresa un correo válido para continuar.</p>}
+        </div>
+
+        <button type="button" className="btn-primary intro-screen__start-btn" onClick={start} style={{width:'100%',padding:'14px',fontSize:'16px',borderRadius:'12px'}}>
+          Comenzar el Brief →
+        </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── REVIEW SCREEN — editable inline ──────────────────────────────────────────
+function ReviewScreen({ answers, onAnswerChange, onConfirm, isSubmitting, submitError }) {
+  return (
+    <div className="review-screen">
+      <header className="review-screen__header">
+        <h2 className="review-screen__title">Revisa tus respuestas</h2>
+        <p className="review-screen__subtitle">Puedes editar cualquier respuesta directamente aquí antes de enviar.</p>
+      </header>
+
+      {SECTIONS.map((section) => (
+        <div key={section.id} className="review-section">
+          <div className="review-section__header">
+            <h3 className="review-section__title">Bloque {section.number}: {section.title}</h3>
+          </div>
+          <div className="review-section__fields">
+            {section.questions.map(q => (
+              <FormField key={q.id} question={q} value={answers[q.id]}
+                onChange={v => onAnswerChange(q.id, v)} error={null} />
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {submitError && (
+        <div className="submit-error">
+          <p>{submitError}</p>
+          <p>Descarga el PDF para no perder tus respuestas.</p>
+        </div>
+      )}
+
+      <div className="review-screen__actions">
+        <button type="button" className="btn-primary confirm-button" onClick={onConfirm} disabled={isSubmitting}>
+          {isSubmitting ? 'Enviando…' : 'Confirmar y enviar brief'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── CONFIRMATION SCREEN ───────────────────────────────────────────────────────
+function ConfirmationScreen({ answers, contactEmail }) {
+  function dlPDF() { const doc=generateBriefPDF(answers,contactEmail); if(doc) doc.save('brief-vision-media.pdf'); }
+  function wa()    { window.open(buildWhatsAppURL(answers),'_blank','noopener,noreferrer'); }
+  const name = (answers['q1']||'').split('\n')[0].trim();
+
+  return (
+    <div className="confirmation-screen">
+      <div className="confirmation-screen__content">
+        <div className="confirmation-screen__brand">
+          <img src="assets/logo-white-recurso2.png" alt="Vision Media" className="confirmation-screen__logo" />
+        </div>
+
+        <div className="confirmation-screen__icon" aria-hidden="true">✓</div>
+
+        <h2 className="confirmation-screen__title">¡Brief enviado!</h2>
+        {name && <p className="confirmation-screen__client">{name}</p>}
+        <p className="confirmation-screen__message">
+          Recibimos toda tu información. El equipo de Vision Media la revisará y se pondrá en contacto contigo en las próximas 24–48 horas.
+        </p>
+
+        <div className="confirmation-screen__actions">
+          <button type="button" className="btn-primary" onClick={dlPDF}>Descargar PDF del brief</button>
+          <button type="button" className="btn-whatsapp" onClick={wa}>Contactar por WhatsApp</button>
+        </div>
+
+        <p className="confirmation-screen__note">
+          Si no recibiste el email, revisa tu carpeta de spam o contáctanos directamente.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+const SCREEN = { INTRO:'intro', FORM:'form', REVIEW:'review', CONFIRMED:'confirmed' };
+
+function App() {
+  const [screen,   setScreen]   = useState(SCREEN.INTRO);
+  const [section,  setSection]  = useState(0);
+  const [answers,  setAnswers]  = useState(getInitialAnswers());
+  const [email,    setEmail]    = useState('');
+  const [errors,   setErrors]   = useState({});
+  const [sending,  setSending]  = useState(false);
+  const [sendErr,  setSendErr]  = useState(null);
+
+  function start(e) { setEmail(e); setScreen(SCREEN.FORM); window.scrollTo(0,0); }
+
+  function answer(id, val) {
+    setAnswers(prev=>({...prev,[id]:val}));
+    if (errors[id]) setErrors(prev=>{ const n={...prev}; delete n[id]; return n; });
+  }
+
+  function checkSection() {
+    const errs = validateSection(SECTIONS[section], answers);
+    setErrors(errs);
+    if (Object.keys(errs).length) {
+      const first = Object.keys(errs)[0];
+      const el = document.querySelector(`[data-question-id="${first}"]`);
+      if (el) el.scrollIntoView({ behavior:'smooth', block:'center' });
+      return false;
+    }
+    return true;
+  }
+
+  function next()   { if (!checkSection()) return; setErrors({}); setSection(s=>s+1); window.scrollTo(0,0); }
+  function back()   { setErrors({}); setSection(s=>s-1); window.scrollTo(0,0); }
+  function review() { if (!checkSection()) return; setErrors({}); setScreen(SCREEN.REVIEW); window.scrollTo(0,0); }
+
+  async function confirm() {
+    setSending(true); setSendErr(null);
+    try { await sendBriefEmail(answers, email); }
+    catch(e) { console.error('EmailJS:', e); setSendErr('No se pudo enviar el email automáticamente. Descarga el PDF y envíalo manualmente a Vision Media.'); }
+    try { const doc=generateBriefPDF(answers,email); if(doc) doc.save('brief-vision-media.pdf'); }
+    catch(e) { console.error('PDF:', e); }
+    setSending(false);
+    setScreen(SCREEN.CONFIRMED);
+    window.scrollTo(0,0);
+  }
+
+  return (
+    <div className="app-wrapper">
+      <div className="app-main">
+        {screen === SCREEN.INTRO && <IntroScreen onStart={start} />}
+
+        {screen === SCREEN.FORM && (
+          <>
+            <ProgressBar currentSection={section} totalSections={SECTIONS.length} />
+            <FormSection
+              key={section}
+              section={SECTIONS[section]}
+              answers={answers}
+              onAnswerChange={answer}
+              errors={errors}
+            />
+            <NavigationButtons
+              onBack={back} onNext={next} onReview={review}
+              isFirstSection={section===0}
+              isLastSection={section===SECTIONS.length-1}
+              isSubmitting={sending}
+            />
+          </>
+        )}
+
+        {screen === SCREEN.REVIEW && (
+          <ReviewScreen
+            answers={answers}
+            onAnswerChange={answer}
+            onConfirm={confirm}
+            isSubmitting={sending}
+            submitError={sendErr}
+          />
+        )}
+
+        {screen === SCREEN.CONFIRMED && (
+          <ConfirmationScreen answers={answers} contactEmail={email} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

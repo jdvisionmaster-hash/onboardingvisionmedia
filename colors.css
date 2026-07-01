@@ -1,0 +1,74 @@
+/* Vision Media — Color Tokens
+   Primary: Azul Profundo (#0665fd) · Dorado Mostaza (#e8c457) · Blanco Suave (#ffffff)
+*/
+
+:root {
+  /* ── Brand Blues ───────────────────────────────── */
+  --color-blue-50:  #eef4ff;
+  --color-blue-100: #d9e8ff;
+  --color-blue-200: #b3cffe;
+  --color-blue-300: #7aabff;
+  --color-blue-400: #3d87fe;
+  --color-blue-500: #0665fd;  /* Azul Profundo — primary brand blue */
+  --color-blue-600: #044fd4;
+  --color-blue-700: #033aaa;
+  --color-blue-800: #022880;
+  --color-blue-900: #011855;
+
+  /* ── Brand Golds ───────────────────────────────── */
+  --color-gold-50:  #fffaed;
+  --color-gold-100: #fdf3cc;
+  --color-gold-200: #fbe79a;
+  --color-gold-300: #f3dc96;
+  --color-gold-400: #edcf72;
+  --color-gold-500: #e8c457;  /* Dorado Mostaza — secondary brand gold */
+  --color-gold-600: #d4a830;
+  --color-gold-700: #b8901e;
+  --color-gold-800: #8f6d10;
+  --color-gold-900: #604808;
+
+  /* ── Neutrals ──────────────────────────────────── */
+  --color-neutral-0:   #ffffff;
+  --color-neutral-50:  #f8f9fb;
+  --color-neutral-100: #f1f3f6;
+  --color-neutral-200: #e2e7ef;
+  --color-neutral-300: #cdd4de;
+  --color-neutral-400: #a8b3c2;
+  --color-neutral-500: #7a8899;
+  --color-neutral-600: #566070;
+  --color-neutral-700: #374050;
+  --color-neutral-800: #1e2635;
+  --color-neutral-900: #0a0f1e;
+
+  /* ── Semantic ──────────────────────────────────── */
+  --color-success:       #17a35c;
+  --color-success-light: #d4f5e4;
+  --color-warning:       #e8c457;
+  --color-warning-light: #fdf3cc;
+  --color-error:         #e03535;
+  --color-error-light:   #fde8e8;
+  --color-info:          #0665fd;
+  --color-info-light:    #d9e8ff;
+
+  /* ── Semantic Aliases ──────────────────────────── */
+  --color-brand-primary:   var(--color-blue-500);
+  --color-brand-secondary: var(--color-gold-500);
+  --color-brand-dark:      var(--color-neutral-900);
+
+  --color-surface:          var(--color-neutral-0);
+  --color-surface-subtle:   var(--color-neutral-50);
+  --color-surface-muted:    var(--color-neutral-100);
+  --color-surface-inverted: var(--color-neutral-900);
+
+  --color-text-primary:   var(--color-neutral-900);
+  --color-text-secondary: var(--color-neutral-600);
+  --color-text-muted:     var(--color-neutral-400);
+  --color-text-disabled:  var(--color-neutral-300);
+  --color-text-inverted:  var(--color-neutral-0);
+  --color-text-brand:     var(--color-blue-500);
+  --color-text-accent:    var(--color-gold-600);
+
+  --color-border:        var(--color-neutral-200);
+  --color-border-strong: var(--color-neutral-300);
+  --color-border-brand:  var(--color-blue-500);
+}

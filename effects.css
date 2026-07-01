@@ -1,0 +1,73 @@
+/* Vision Media — Effects Tokens
+   Shadows, radii, transitions, blur, gradients
+*/
+
+:root {
+  /* ── Border Radius ─────────────────────────────── */
+  --radius-none:  0px;
+  --radius-xs:    2px;
+  --radius-sm:    4px;
+  --radius-md:    8px;
+  --radius-lg:    12px;
+  --radius-xl:    16px;
+  --radius-2xl:   24px;
+  --radius-3xl:   32px;
+  --radius-full:  9999px;
+
+  /* ── Shadows ───────────────────────────────────── */
+  --shadow-xs:  0 1px 2px rgba(10, 15, 30, 0.06);
+  --shadow-sm:  0 1px 3px rgba(10, 15, 30, 0.08), 0 1px 2px rgba(10, 15, 30, 0.04);
+  --shadow-md:  0 4px 8px rgba(10, 15, 30, 0.08), 0 2px 4px rgba(10, 15, 30, 0.04);
+  --shadow-lg:  0 10px 24px rgba(10, 15, 30, 0.10), 0 4px 8px rgba(10, 15, 30, 0.04);
+  --shadow-xl:  0 20px 40px rgba(10, 15, 30, 0.12), 0 8px 16px rgba(10, 15, 30, 0.06);
+  --shadow-2xl: 0 32px 64px rgba(10, 15, 30, 0.16), 0 12px 24px rgba(10, 15, 30, 0.08);
+
+  --shadow-blue-sm: 0 4px 12px rgba(6, 101, 253, 0.25);
+  --shadow-blue-md: 0 8px 24px rgba(6, 101, 253, 0.30);
+  --shadow-blue-lg: 0 16px 40px rgba(6, 101, 253, 0.35);
+  --shadow-gold-sm: 0 4px 12px rgba(232, 196, 87, 0.30);
+  --shadow-gold-md: 0 8px 24px rgba(232, 196, 87, 0.35);
+
+  /* ── Transitions ───────────────────────────────── */
+  --transition-instant: 80ms ease;
+  --transition-fast:    150ms ease;
+  --transition-base:    200ms ease;
+  --transition-slow:    300ms ease;
+  --transition-slower:  500ms ease;
+
+  --ease-in:      cubic-bezier(0.4, 0, 1, 1);
+  --ease-out:     cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out:  cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ── Blur ──────────────────────────────────────── */
+  --blur-sm:  blur(4px);
+  --blur-md:  blur(8px);
+  --blur-lg:  blur(16px);
+  --blur-xl:  blur(24px);
+
+  /* ── Border Widths ─────────────────────────────── */
+  --border-1: 1px;
+  --border-2: 2px;
+  --border-4: 4px;
+
+  /* ── Brand Gradients ───────────────────────────── */
+  --gradient-blue:      linear-gradient(135deg, #0665fd 0%, #033aaa 100%);
+  --gradient-gold:      linear-gradient(135deg, #e8c457 0%, #d4a830 100%);
+  --gradient-brand:     linear-gradient(135deg, #0665fd 0%, #022880 60%, #0a0f1e 100%);
+  --gradient-gold-warm: linear-gradient(135deg, #f3dc96 0%, #e8c457 50%, #b8901e 100%);
+  --gradient-dark:      linear-gradient(180deg, #1e2635 0%, #0a0f1e 100%);
+  --gradient-surface:   linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+  --gradient-blue-glow: radial-gradient(ellipse at 50% 0%, rgba(6,101,253,0.15) 0%, transparent 70%);
+
+  /* ── Z-Index Scale ─────────────────────────────── */
+  --z-below:   -1;
+  --z-base:     0;
+  --z-raised:   1;
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-overlay:  300;
+  --z-modal:    400;
+  --z-toast:    500;
+  --z-tooltip:  600;
+}
